@@ -543,9 +543,9 @@ function tayyorla(){if(v)return;const im=box.querySelector('img');v=document.cre
   v.addEventListener('error',()=>{if(!hls&&v.getAttribute('src'))oddiy()});
   if(ozi_oqiydi()){v.src=YOL+'m.m3u8';return}
   hlsOl().then(()=>{if(!window.Hls||!Hls.isSupported())return oddiy();const c=navigator.connection||{},sekin=c.saveData||/2g|3g/.test(c.effectiveType||'');
-    hls=new Hls({autoStartLoad:false,maxBufferLength:40,maxMaxBufferLength:60,maxBufferSize:0,abrEwmaDefaultEstimate:sekin?Math.max(4e5,(c.downlink||.7)*1e6):Math.max(2.5e6,Math.min(6e6,(c.downlink||0)*1e6)),capLevelToPlayerSize:false});let q=0;
+    hls=new Hls({autoStartLoad:false,maxBufferLength:40,maxMaxBufferLength:60,maxBufferSize:0,abrEwmaDefaultEstimate:sekin?Math.max(4e5,(c.downlink||.7)*1e6):2e6,capLevelToPlayerSize:false});let q=0;
     hls.on(Hls.Events.ERROR,(_,d)=>{if(!d.fatal)return;if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&q++<2)return hls.recoverMediaError();if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&q++<3)return setTimeout(()=>{if(!hls)return;if(roy)hls.startLoad();else hls.loadSource(YOL+'m.m3u8')},1500);oddiy()});
-    hls.on(Hls.Events.MANIFEST_PARSED,()=>{roy=true;if(bosildi)return yur();const n=navigator.connection||{};if(!n.saveData&&!/2g|3g/.test(n.effectiveType||'')){hls.config.maxBufferLength=3;hls.config.maxMaxBufferLength=3;ketdi=true;hls.startLoad(0)}});hls.loadSource(YOL+'m.m3u8');hls.attachMedia(v)},oddiy)}
+    hls.on(Hls.Events.MANIFEST_PARSED,()=>{roy=true;hls.startLevel=sekin?0:Math.min(1,hls.levels.length-1);if(bosildi)return yur();const n=navigator.connection||{};if(!n.saveData&&!/2g|3g/.test(n.effectiveType||'')){hls.config.maxBufferLength=3;hls.config.maxMaxBufferLength=3;ketdi=true;hls.startLoad(0)}});hls.loadSource(YOL+'m.m3u8');hls.attachMedia(v)},oddiy)}
 function yur(){hls.config.maxBufferLength=40;hls.config.maxMaxBufferLength=60;if(!ketdi){ketdi=true;hls.startLoad(boshi||-1)}else if(boshi!=null&&Math.abs(v.currentTime-boshi)>.5)v.currentTime=boshi;v.play().catch(()=>{})}
 // video tugadi: 2-qadam (savollar) ekranga chiqadi
 function tugadi(){if(fin)return;fin=true;ev('VSL100');yop();try{if(v.webkitDisplayingFullscreen)v.webkitExitFullscreen()}catch(_){}
