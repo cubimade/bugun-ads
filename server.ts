@@ -14,7 +14,7 @@ const SENT = join(DATA, "yuborilgan.log");
 
 // ---------- sahifalar ----------
 const TYPE: Record<string, string> = {
-  html: "text/html; charset=utf-8", png: "image/png", jpg: "image/jpeg", mp4: "video/mp4", txt: "text/plain; charset=utf-8", ico: "image/png",
+  html: "text/html; charset=utf-8", png: "image/png", jpg: "image/jpeg", mp4: "video/mp4", txt: "text/plain; charset=utf-8", ico: "image/png", woff2: "font/woff2", webp: "image/webp",
 };
 type Asset = { path: string; type: string; size: number; etag: string; raw?: Uint8Array; gz?: Uint8Array };
 const assets = new Map<string, Asset>();
