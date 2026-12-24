@@ -75,6 +75,39 @@ function serve(req: Request, path: string): Response {
 }
 const notFound = `<!DOCTYPE html><html lang="uz"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sahifa topilmadi</title><body style="font:18px/1.5 system-ui;margin:0;display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px"><div><h1 style="font-size:30px;margin:0 0 10px">Bu sahifa yo'q</h1><p><a href="/" style="color:#000;font-weight:700">Bosh sahifaga o'tish</a></p></div>`;
 
+// ---------- reklama reelslari: Meta videoni shu havoladan oladi ----------
+// Asl fayl GitHub'dagi "reels" shoxida bo'laklab turadi, bu yerda bitta fayl qilib uzatiladi
+const RAW = "https://raw.githubusercontent.com/cubimade/bugun-ads/reels/";
+const REELS: Record<string, number[]> = existsSync(join(import.meta.dir, "reels.json")) ? JSON.parse(readFileSync(join(import.meta.dir, "reels.json"), "utf8")) : {};
+function reel(req: Request, name: string): Response {
+  const parts = REELS[name];
+  if (!parts) return new Response("topilmadi", { status: 404 });
+  const total = parts.reduce((a, b) => a + b, 0);
+  let s = 0, e = total - 1, status = 200;
+  const h: Record<string, string> = { "Content-Type": "video/mp4", "Accept-Ranges": "bytes", "Cache-Control": "public, max-age=86400" };
+  const m = req.headers.get("range")?.match(/^bytes=(\d*)-(\d*)$/);
+  if (m && (m[1] || m[2])) {
+    s = m[1] ? +m[1] : Math.max(0, total - +m[2]!);
+    e = m[1] && m[2] ? Math.min(+m[2], total - 1) : total - 1;
+    if (s > e) return new Response(null, { status: 416, headers: { ...h, "Content-Range": `bytes */${total}` } });
+    status = 206; h["Content-Range"] = `bytes ${s}-${e}/${total}`;
+  }
+  h["Content-Length"] = String(e - s + 1);
+  if (req.method === "HEAD") return new Response(null, { status, headers: h });
+  async function* oqim() {
+    let off = 0;
+    for (let i = 0; i < parts!.length; i++) {
+      const a = off, z = off + parts![i]! - 1; off = z + 1;
+      if (z < s || a > e) continue;
+      const from = Math.max(s, a) - a, to = Math.min(e, z) - a;
+      const r = await fetch(`${Bun.env.REELS_RAW || RAW}${name}.mp4.${i}`, { headers: { Range: `bytes=${from}-${to}` } });
+      if (r.status !== 206 && !(r.status === 200 && from === 0 && to === z - a)) throw new Error("bo'lak olinmadi " + r.status);
+      for await (const c of r.body!) yield c;
+    }
+  }
+  return new Response(oqim() as any, { status, headers: h });
+}
+
 // ---------- arizalar ----------
 type Lead = { id: string; vaqt: string; d: Record<string, string> };
 const queue: { lead: Lead; n: number }[] = [];
@@ -149,6 +182,8 @@ Bun.serve({
     if (pathname === "/health") return Response.json({ ok: existsSync(DATA), sahifa: assets.size });
     if (req.method === "POST" && (pathname === "/ariza" || pathname === "/")) return lead(req);
     if (req.method !== "GET" && req.method !== "HEAD") return new Response("method not allowed", { status: 405 });
+    const rm = pathname.match(/^\/r\/([a-z0-9-]+)\.mp4$/);
+    if (rm) return reel(req, rm[1]!);
     let p = pathname; try { p = decodeURIComponent(pathname); } catch {}
     return serve(req, p);
   },
