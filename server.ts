@@ -2,6 +2,8 @@
 // Bot serveri javob bermasa, ariza yo'qolmaydi: yetib borguncha qayta uriladi.
 // Env: LEAD_URL (bot serveri manzili), DATA_DIR (doimiy disk), PORT
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { open } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 
 const PUB = join(import.meta.dir, "public");
@@ -76,13 +78,46 @@ function serve(req: Request, path: string): Response {
 const notFound = `<!DOCTYPE html><html lang="uz"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sahifa topilmadi</title><body style="font:18px/1.5 system-ui;margin:0;display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px"><div><h1 style="font-size:30px;margin:0 0 10px">Bu sahifa yo'q</h1><p><a href="/" style="color:#000;font-weight:700">Bosh sahifaga o'tish</a></p></div>`;
 
 // ---------- reklama reelslari: Meta videoni shu havoladan oladi ----------
-// Asl fayl GitHub'dagi "reels" shoxida bo'laklab turadi, bu yerda bitta fayl qilib uzatiladi
+
 const RAW = "https://raw.githubusercontent.com/cubimade/bugun-ads/reels/";
-const REELS: Record<string, number[]> = existsSync(join(import.meta.dir, "reels.json")) ? JSON.parse(readFileSync(join(import.meta.dir, "reels.json"), "utf8")) : {};
-function reel(req: Request, name: string): Response {
-  const parts = REELS[name];
-  if (!parts) return new Response("topilmadi", { status: 404 });
-  const total = parts.reduce((a, b) => a + b, 0);
+// Takrorlanmas kadrlar bitta omborda (o.00, o.01...), har video uchun r.bin'da qaysi bo'lak qayerdaligi yozilgan.
+const MANBA = Bun.env.REELS_RAW || RAW, QISM = 95_000_000, OMBOR = join(tmpdir(), "reels_ombor.bin");
+type Indeks = { top: number; qism: number; bin: number; rec: Record<string, [number, number, number]> };
+let idx: Indeks | null = null, bin = new Uint32Array(0), ish: Promise<void> | null = null;
+const holat = { qism: 0, jami: 0, tayyor: false, berildi: 0, xato: "" };
+async function ol(nom: string, kerak?: number): Promise<Uint8Array> {
+  for (let i = 0; ; i++) {
+    try {
+      const r = await fetch(MANBA + nom, { signal: AbortSignal.timeout(120000) });
+      if (!r.ok) throw new Error(nom + " " + r.status);
+      const b = new Uint8Array(await r.arrayBuffer());
+      if (kerak !== undefined && b.length !== kerak) throw new Error(`${nom} hajmi ${b.length}`);
+      return b;
+    } catch (e) { if (i >= 4) throw e; await Bun.sleep(2000 * (i + 1)); }
+  }
+}
+function ombor(): Promise<void> {
+  return (ish ??= (async () => {
+    const j: Indeks = JSON.parse(new TextDecoder().decode(await ol("r.json")));
+    const b = await ol("r.bin", j.bin);
+    bin = new Uint32Array(b.buffer, b.byteOffset, b.byteLength / 4);
+    holat.jami = j.qism; holat.qism = 0;
+    const f = await open(OMBOR, "w+");
+    for (let i = 0; i < j.qism; i++) {
+      const p = await ol("o." + String(i).padStart(2, "0"), Math.min(QISM, j.top - i * QISM));
+      await f.write(p, 0, p.length, i * QISM); holat.qism = i + 1;
+    }
+    fh = f; idx = j; holat.tayyor = true; holat.xato = "";
+    console.log("reels ombori tayyor", j.top);
+  })().catch((e) => { ish = null; holat.xato = String(e); console.error("reels ombori", e); throw e; }));
+}
+let fh: Awaited<ReturnType<typeof open>> | null = null;
+async function reel(req: Request, name: string): Promise<Response> {
+  if (name === "holat") { ombor().catch(() => {}); return Response.json(holat, { headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" } }); }
+  try { await ombor(); } catch { return new Response("keyinroq", { status: 503 }); }
+  const r = idx!.rec[name];
+  if (!r) return new Response("topilmadi", { status: 404 });
+  const [bosh, soni, total] = r;
   let s = 0, e = total - 1, status = 200;
   const h: Record<string, string> = { "Content-Type": "video/mp4", "Accept-Ranges": "bytes", "Cache-Control": "public, max-age=86400" };
   const m = req.headers.get("range")?.match(/^bytes=(\d*)-(\d*)$/);
@@ -95,15 +130,21 @@ function reel(req: Request, name: string): Response {
   h["Content-Length"] = String(e - s + 1);
   if (req.method === "HEAD") return new Response(null, { status, headers: h });
   async function* oqim() {
-    let off = 0;
-    for (let i = 0; i < parts!.length; i++) {
-      const a = off, z = off + parts![i]! - 1; off = z + 1;
-      if (z < s || a > e) continue;
-      const from = Math.max(s, a) - a, to = Math.min(e, z) - a;
-      const r = await fetch(`${Bun.env.REELS_RAW || RAW}${name}.mp4.${i}`, { headers: { Range: `bytes=${from}-${to}` } });
-      if (r.status !== 206 && !(r.status === 200 && from === 0 && to === z - a)) throw new Error("bo'lak olinmadi " + r.status);
-      for await (const c of r.body!) yield c;
+    const HAJM = 1 << 20; let buf = Buffer.allocUnsafe(HAJM), n = 0, off = 0;
+    for (let i = bosh; i < bosh + soni; i++) {
+      let a = bin[i * 2]!, l = bin[i * 2 + 1]!; const z = off + l - 1, o = off; off = z + 1;
+      if (z < s) continue; if (o > e) break;
+      if (z > e) l -= z - e;
+      if (o < s) { a += s - o; l -= s - o; }
+      while (l > 0) {
+        const k = Math.min(l, HAJM - n), { bytesRead } = await fh!.read(buf, n, k, a);
+        if (bytesRead !== k) throw new Error("ombordan o'qilmadi");
+        n += k; a += k; l -= k;
+        if (n === HAJM) { yield buf; buf = Buffer.allocUnsafe(HAJM); n = 0; }
+      }
     }
+    if (n) yield buf.subarray(0, n);
+    holat.berildi++;
   }
   return new Response(oqim() as any, { status, headers: h });
 }
@@ -182,7 +223,7 @@ Bun.serve({
     if (pathname === "/health") return Response.json({ ok: existsSync(DATA), sahifa: assets.size });
     if (req.method === "POST" && (pathname === "/ariza" || pathname === "/")) return lead(req);
     if (req.method !== "GET" && req.method !== "HEAD") return new Response("method not allowed", { status: 405 });
-    const rm = pathname.match(/^\/r\/([a-z0-9-]+)\.mp4$/);
+    const rm = pathname.match(/^\/r\/([a-z0-9-]+?)(?:\.mp4)?$/);
     if (rm) return reel(req, rm[1]!);
     let p = pathname; try { p = decodeURIComponent(pathname); } catch {}
     return serve(req, p);
