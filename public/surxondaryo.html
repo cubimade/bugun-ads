@@ -529,18 +529,25 @@ const SS={g(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(_){r
 const qs=new URLSearchParams(location.search);const manba=(qs.get('utm_content')||qs.get('utm_campaign')||(SS.g('sx_m')||'')||'').toString().slice(0,80);if(manba)SS.s('sx_m',manba);
 // vsl
 let VP=0;
-(function(){const box=document.getElementById('vsl'),H=document.documentElement,YOL='/v/vsl1/';let sent=false,done={},fin=false,v=null,hls=null,boshi=0,zaxira=false,hlsYuk=null,bosildi=false,roy=false,ketdi=false;
+(function(){const box=document.getElementById('vsl'),H=document.documentElement,YOL='/v/vsl1/';let sent=false,done={},fin=false,v=null,hls=null,boshi=0,zaxira=false,hlsYuk=null,bosildi=false,roy=false,ketdi=false,urin=0,joy=0,tik=0,uzildi=false,taymer=0,yurdi=false;
 const ytz=document.getElementById('ytz');
 // iPhone va Safari oqimni o'zi o'qiydi, qolganlarga hls.js kerak
 const ozi_oqiydi=()=>{const t=document.createElement('video');return !!t.canPlayType('application/vnd.apple.mpegurl')&&(/apple/i.test(navigator.vendor)||!window.MediaSource)};
 const hlsOl=()=>hlsYuk||(hlsYuk=new Promise((r,x)=>{if(window.Hls)return r();const e=document.createElement('script');e.src='/v/hls-1.7.5.js';e.onload=r;e.onerror=x;document.head.append(e)}));
 function oddiy(){if(zaxira){if(bosildi)ytz.hidden=false;return}zaxira=true;const t=v.currentTime||boshi;if(hls){try{hls.destroy()}catch(_){}hls=null}v.src=YOL+'480.mp4';v.addEventListener('loadedmetadata',()=>{if(t>1)v.currentTime=t},{once:true});if(bosildi)v.play().catch(()=>{})}
+// internet uzilsa: 3 marta oqim, keyin 3 marta yengil fayl to'xtagan joyidan qayta ochiladi
+const manzil=()=>YOL+(ozi_oqiydi()&&urin<=3?'m.m3u8':'480.mp4');
+function qoy(t){v.src=manzil();if(t>1)v.addEventListener('loadedmetadata',()=>{v.currentTime=t},{once:true})}
+function qayta(){clearTimeout(taymer);taymer=0;urin++;tik=joy;if(urin>1)ytz.hidden=false;
+  if(urin>6){box.classList.remove('kut');ev('VSLXato');return}
+  box.classList.add('kut');taymer=setTimeout(()=>{taymer=0;qoy(joy);v.play().catch(()=>{})},Math.min(1000*urin,4000))}
 // sahifa ochilgach pleyer orqa fonda tayyorlanadi, video bo'laklari esa faqat bosilganda yuklanadi
 function tayyorla(){if(v)return;const im=box.querySelector('img');v=document.createElement('video');v.id='vv';v.controls=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.setAttribute('controlslist','nodownload');v.preload='metadata';if(im)v.poster=im.currentSrc||im.src;
   const k=document.createElement('div');k.className='vk';k.id='vk';k.innerHTML='<div class="vr"><div class="vf"></div><button class="vx" type="button" aria-label="To\'liq ekrandan chiqish">✕</button></div>';k.querySelector('.vf').append(v);k.querySelector('.vx').addEventListener('click',yop);box.prepend(k);
-  v.addEventListener('playing',()=>{box.classList.remove('kut');ytz.hidden=true});v.addEventListener('timeupdate',vaqt);v.addEventListener('ended',tugadi);
+  v.addEventListener('playing',()=>{box.classList.remove('kut');ytz.hidden=true;if(!yurdi){yurdi=true;ev('VSLYurdi')}});v.addEventListener('timeupdate',vaqt);v.addEventListener('ended',tugadi);
   v.addEventListener('pause',()=>box.classList.remove('kut'));
-  v.addEventListener('error',()=>{if(!hls&&v.getAttribute('src'))oddiy()});
+  v.addEventListener('error',()=>{if(hls||!v.getAttribute('src'))return;if(bosildi)qayta();else uzildi=true});
+  addEventListener('online',()=>{if(bosildi&&!hls&&!taymer&&(v.error||box.classList.contains('kut')))qayta()});
   if(ozi_oqiydi()){v.src=YOL+'m.m3u8';return}
   hlsOl().then(()=>{if(!window.Hls||!Hls.isSupported())return oddiy();const c=navigator.connection||{},sekin=c.saveData||/2g|3g/.test(c.effectiveType||'');
     hls=new Hls({autoStartLoad:false,maxBufferLength:40,maxMaxBufferLength:60,maxBufferSize:0,abrEwmaDefaultEstimate:sekin?Math.max(4e5,(c.downlink||.7)*1e6):2e6,capLevelToPlayerSize:false});let q=0;
@@ -551,10 +558,11 @@ function yur(){hls.config.maxBufferLength=40;hls.config.maxMaxBufferLength=60;if
 function tugadi(){if(fin)return;fin=true;ev('VSL100');yop();try{if(v.webkitDisplayingFullscreen)v.webkitExitFullscreen()}catch(_){}
   const q=document.getElementById('test');if(document.querySelector('.q-step').classList.contains('on')){document.querySelector('#qin h2').textContent="Endi sizning savdongizni hisoblaymiz";q.classList.add('nur')}
   setTimeout(()=>q.scrollIntoView({behavior:'smooth',block:'start'}),60)}
-function vaqt(){const d=v.duration>60?v.duration:734,p=Math.min(100,Math.round(v.currentTime/d*100));if(p>VP)VP=p;[25,50,75].forEach(m=>{if(p>=m&&!done[m]){done[m]=1;ev('VSL'+m)}})}
-function play(t){tayyorla();boshi=t==null?null:t;
+function vaqt(){if(v.currentTime>0)joy=v.currentTime;if(urin&&joy>tik+5)urin=0;const d=v.duration>60?v.duration:734,p=Math.min(100,Math.round(v.currentTime/d*100));if(p>VP)VP=p;[25,50,75].forEach(m=>{if(p>=m&&!done[m]){done[m]=1;ev('VSL'+m)}})}
+function play(t){tayyorla();boshi=t==null?null:t;if(t!=null)joy=t;
   if(!bosildi){bosildi=true;const p=box.querySelector('.vsl-p');if(p)p.remove();box.classList.add('kut');setTimeout(()=>{if(box.classList.contains('kut'))ytz.hidden=false},12000)}
   if(hls){if(roy)yur()}
+  else if(uzildi||(v.error&&v.getAttribute('src'))){uzildi=false;clearTimeout(taymer);taymer=0;if(urin>6)urin=0;box.classList.add('kut');qoy(joy)}
   else if(v.getAttribute('src')){if(boshi){if(v.readyState>0)v.currentTime=boshi;else v.addEventListener('loadedmetadata',()=>{v.currentTime=boshi},{once:true})}}
   v.play().catch(()=>{});if(!sent){sent=true;ev('VSLPlay')}}
 window.vslKor=()=>play();
