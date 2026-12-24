@@ -14,7 +14,7 @@ const SENT = join(DATA, "yuborilgan.log");
 
 // ---------- sahifalar ----------
 const TYPE: Record<string, string> = {
-  html: "text/html; charset=utf-8", png: "image/png", jpg: "image/jpeg", mp4: "video/mp4", txt: "text/plain; charset=utf-8", ico: "image/png", woff2: "font/woff2", webp: "image/webp",
+  html: "text/html; charset=utf-8", png: "image/png", jpg: "image/jpeg", mp4: "video/mp4", txt: "text/plain; charset=utf-8", ico: "image/png", woff2: "font/woff2", webp: "image/webp", js: "text/javascript; charset=utf-8", m3u8: "application/vnd.apple.mpegurl", m4s: "video/iso.segment",
 };
 type Asset = { path: string; type: string; size: number; etag: string; raw?: Uint8Array; gz?: Uint8Array };
 const assets = new Map<string, Asset>();
@@ -25,10 +25,12 @@ const assets = new Map<string, Asset>();
     const ext = f.split(".").pop()!;
     const url = "/" + relative(PUB, p).replaceAll("\\", "/");
     const a: Asset = { path: p, type: TYPE[ext] || "application/octet-stream", size: statSync(p).size, etag: "" };
+    // video bo'laklari xotiraga olinmaydi, diskdan beriladi
+    if (ext === "mp4" || ext === "m4s") { a.etag = `"${a.size.toString(36)}-${Bun.hash(url).toString(36)}"`; assets.set(url, a); continue; }
     const buf = readFileSync(p);
     a.etag = `"${Bun.hash(buf).toString(36)}"`;
-    if (ext !== "mp4") a.raw = buf;
-    if (ext === "html" || ext === "txt") a.gz = Bun.gzipSync(buf, { level: 9 });
+    a.raw = buf;
+    if (["html", "txt", "js", "m3u8"].includes(ext)) a.gz = Bun.gzipSync(buf, { level: 9 });
     assets.set(url, a);
     if (url === "/index.html") assets.set("/", a);
     else if (ext === "html") assets.set(url.slice(0, -5), a);

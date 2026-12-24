@@ -367,8 +367,8 @@ fbq('init','3548713528638868');fbq('track','PageView');
 .q-a[hidden],.q-b[hidden]{display:none}.q-b small{display:block}
 .vt{display:flex;align-items:center;justify-content:flex-end;gap:14px;flex-wrap:wrap;margin:10px 0 0}.vt[hidden]{display:none}.vt button{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:0 17px;border:0;border-radius:100px;background:#000;color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer}.vt a{margin-right:auto;font-size:14.5px;font-weight:600;color:#000;text-underline-offset:3px;padding:10px 0}
 @media(max-width:899px){.sx-g .vt{order:1;margin:-8px 0 0}.vt button{width:100%;justify-content:center}}
-.vk{position:absolute;inset:0}.vr{width:100%;height:100%}.vf{position:relative;width:100%;height:100%;overflow:hidden}.vf iframe{position:absolute;left:0;top:0;inset:auto;width:100%;height:100%;border:0;transform-origin:0 0}.vx{display:none}
-.vsl.kut::after{content:"";position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:4px solid rgba(255,255,255,.35);border-top-color:#fff;animation:ayl .8s linear infinite}@keyframes ayl{to{transform:rotate(360deg)}}.vsl.kut iframe{opacity:0}
+.vk{position:absolute;inset:0}.vsl-p{z-index:1}.vr{width:100%;height:100%}.vf{position:relative;width:100%;height:100%;overflow:hidden}.vf video{position:absolute;left:0;top:0;width:100%;height:100%;background:#000;object-fit:contain}.vx{display:none}
+.vsl.kut::after{content:"";position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:4px solid rgba(255,255,255,.35);border-top-color:#fff;pointer-events:none;z-index:2;animation:ayl .8s linear infinite}@keyframes ayl{to{transform:rotate(360deg)}}
 .vk.on{position:fixed;inset:0;width:100%;height:100vh;height:100dvh;z-index:99999;background:#000;touch-action:none;overflow:hidden}
 .vk.on .vr{position:absolute;left:50%;top:50%;display:flex;align-items:center;justify-content:center;gap:6px}.vk.on .vf{flex:none}
 .vk.on .vx{display:grid;place-items:center;flex:none;align-self:flex-start;width:44px;height:44px;margin-top:4px;border:0;border-radius:50%;background:#2a2a2d;color:#fff;font-size:20px;line-height:1;cursor:pointer}
@@ -529,38 +529,48 @@ const SS={g(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(_){r
 const qs=new URLSearchParams(location.search);const manba=(qs.get('utm_content')||qs.get('utm_campaign')||(SS.g('sx_m')||'')||'').toString().slice(0,80);if(manba)SS.s('sx_m',manba);
 // vsl
 let VP=0;
-(function(){const box=document.getElementById('vsl'),id=window.YT_ID,H=document.documentElement;let sent=false,done={},fin=false,yt=null,tayyor=false,kut=null,holat=-1;
-if(!id){document.querySelectorAll('.ch,.vt').forEach(c=>c.hidden=true);return}
-const buyruq=(f,a)=>{try{yt.contentWindow.postMessage(JSON.stringify({event:'command',func:f,args:a||[]}),'*')}catch(_){}};
+(function(){const box=document.getElementById('vsl'),H=document.documentElement,YOL='/v/vsl1/';let sent=false,done={},fin=false,v=null,hls=null,boshi=0,zaxira=false,hlsYuk=null,bosildi=false,roy=false,ketdi=false;
+const ytz=document.getElementById('ytz');
+// iPhone va Safari oqimni o'zi o'qiydi, qolganlarga hls.js kerak
+const ozi_oqiydi=()=>{const t=document.createElement('video');return !!t.canPlayType('application/vnd.apple.mpegurl')&&(/apple/i.test(navigator.vendor)||!window.MediaSource)};
+const hlsOl=()=>hlsYuk||(hlsYuk=new Promise((r,x)=>{if(window.Hls)return r();const e=document.createElement('script');e.src='/v/hls-1.7.5.js';e.onload=r;e.onerror=x;document.head.append(e)}));
+function oddiy(){if(zaxira){if(bosildi)ytz.hidden=false;return}zaxira=true;const t=v.currentTime||boshi;if(hls){try{hls.destroy()}catch(_){}hls=null}v.src=YOL+'480.mp4';v.addEventListener('loadedmetadata',()=>{if(t>1)v.currentTime=t},{once:true});if(bosildi)v.play().catch(()=>{})}
+// sahifa ochilgach pleyer orqa fonda tayyorlanadi, video bo'laklari esa faqat bosilganda yuklanadi
+function tayyorla(){if(v)return;const im=box.querySelector('img');v=document.createElement('video');v.id='vv';v.controls=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.setAttribute('controlslist','nodownload');v.preload='metadata';if(im)v.poster=im.currentSrc||im.src;
+  const k=document.createElement('div');k.className='vk';k.id='vk';k.innerHTML='<div class="vr"><div class="vf"></div><button class="vx" type="button" aria-label="To\'liq ekrandan chiqish">✕</button></div>';k.querySelector('.vf').append(v);k.querySelector('.vx').addEventListener('click',yop);box.prepend(k);
+  v.addEventListener('playing',()=>{box.classList.remove('kut');ytz.hidden=true});v.addEventListener('timeupdate',vaqt);v.addEventListener('ended',tugadi);
+  v.addEventListener('pause',()=>box.classList.remove('kut'));
+  v.addEventListener('error',()=>{if(!hls&&v.getAttribute('src'))oddiy()});
+  if(ozi_oqiydi()){v.src=YOL+'m.m3u8';return}
+  hlsOl().then(()=>{if(!window.Hls||!Hls.isSupported())return oddiy();const c=navigator.connection&&navigator.connection.downlink;
+    hls=new Hls({autoStartLoad:false,maxBufferLength:40,maxMaxBufferLength:60,maxBufferSize:0,abrEwmaDefaultEstimate:c?Math.min(6e6,Math.max(5e5,c*1e6)):2.5e6,capLevelToPlayerSize:false});let q=0;
+    hls.on(Hls.Events.ERROR,(_,d)=>{if(!d.fatal)return;if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&q++<2)return hls.recoverMediaError();if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&q++<3)return setTimeout(()=>{if(!hls)return;if(roy)hls.startLoad();else hls.loadSource(YOL+'m.m3u8')},1500);oddiy()});
+    hls.on(Hls.Events.MANIFEST_PARSED,()=>{roy=true;if(bosildi)return yur();const n=navigator.connection||{};if(!n.saveData&&!/2g|3g/.test(n.effectiveType||'')){hls.config.maxBufferLength=3;hls.config.maxMaxBufferLength=3;ketdi=true;hls.startLoad(0)}});hls.loadSource(YOL+'m.m3u8');hls.attachMedia(v)},oddiy)}
+function yur(){hls.config.maxBufferLength=40;hls.config.maxMaxBufferLength=60;if(!ketdi){ketdi=true;hls.startLoad(boshi||-1)}else if(boshi!=null&&Math.abs(v.currentTime-boshi)>.5)v.currentTime=boshi;v.play().catch(()=>{})}
 // video tugadi: 2-qadam (savollar) ekranga chiqadi
-function tugadi(){if(fin)return;fin=true;ev('VSL100');yop();const q=document.getElementById('test');if(document.querySelector('.q-step').classList.contains('on')){document.querySelector('#qin h2').textContent="Endi sizning savdongizni hisoblaymiz";q.classList.add('nur')}
+function tugadi(){if(fin)return;fin=true;ev('VSL100');yop();try{if(v.webkitDisplayingFullscreen)v.webkitExitFullscreen()}catch(_){}
+  const q=document.getElementById('test');if(document.querySelector('.q-step').classList.contains('on')){document.querySelector('#qin h2').textContent="Endi sizning savdongizni hisoblaymiz";q.classList.add('nur')}
   setTimeout(()=>q.scrollIntoView({behavior:'smooth',block:'start'}),60)}
-function play(t){
-  if(yt){if(!tayyor){kut=t;return}if(t!=null)buyruq('seekTo',[t,true]);buyruq('playVideo');return}
-  const im=box.querySelector('img');if(im)box.style.background='#000 center/cover url("'+(im.currentSrc||im.src)+'")';
-  box.innerHTML='<div class="vk" id="vk"><div class="vr"><div class="vf"><iframe id="yt" src="https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&playsinline=1&rel=0&fs=0&enablejsapi=1&origin='+encodeURIComponent(location.origin)+'&start='+(t||0)+'" title="BUGUN MEDIA" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><button class="vx" type="button" aria-label="To\'liq ekrandan chiqish">✕</button></div></div>';
-  box.classList.add('kut');yt=document.getElementById('yt');box.querySelector('.vx').addEventListener('click',yop);
-  yt.addEventListener('load',()=>{let n=0;const h=setInterval(()=>{try{yt.contentWindow.postMessage(JSON.stringify({event:'listening',id:'yt'}),'*')}catch(_){}if(tayyor&&n>8||++n>40)clearInterval(h)},250)});
-  setTimeout(()=>{if(!tayyor)document.getElementById('ytz').hidden=false},9000);
-  if(!sent){sent=true;ev('VSLPlay')}}
-addEventListener('message',e=>{if(!/youtube(-nocookie)?\.com$/.test(new URL(e.origin||'https://x.x').hostname))return;let d;try{d=typeof e.data==='string'?JSON.parse(e.data):e.data}catch(_){return}if(!d)return;
-  if(!tayyor){tayyor=true;box.classList.remove('kut');document.getElementById('ytz').hidden=true;if(kut!=null){buyruq('seekTo',[kut,true]);kut=null}buyruq('playVideo')} // iPhone'da ikkinchi marta bosish kerak bo'lmasin
-  const i=d.info;if(i&&i.playerState!=null)holat=i.playerState;if(i&&i.playerState===0)tugadi();if(!i||i.currentTime==null)return;window.YTD=i.duration||window.YTD||734;const p=Math.min(100,Math.round(i.currentTime/window.YTD*100));if(p>VP)VP=p;[25,50,75].forEach(m=>{if(p>=m&&!done[m]){done[m]=1;ev('VSL'+m)}})});
+function vaqt(){const d=v.duration>60?v.duration:734,p=Math.min(100,Math.round(v.currentTime/d*100));if(p>VP)VP=p;[25,50,75].forEach(m=>{if(p>=m&&!done[m]){done[m]=1;ev('VSL'+m)}})}
+function play(t){tayyorla();boshi=t==null?null:t;
+  if(!bosildi){bosildi=true;const p=box.querySelector('.vsl-p');if(p)p.remove();box.classList.add('kut');setTimeout(()=>{if(box.classList.contains('kut'))ytz.hidden=false},12000)}
+  if(hls){if(roy)yur()}
+  else if(v.getAttribute('src')){if(boshi){if(v.readyState>0)v.currentTime=boshi;else v.addEventListener('loadedmetadata',()=>{v.currentTime=boshi},{once:true})}}
+  v.play().catch(()=>{});if(!sent){sent=true;ev('VSLPlay')}}
+window.vslKor=()=>play();
 box.querySelector('.vsl-p').addEventListener('click',()=>play(0));
 document.querySelectorAll('.ch button').forEach(b=>b.addEventListener('click',()=>{play(+b.dataset.t);box.scrollIntoView({behavior:'smooth',block:'center'})}));
-// To'liq ekran: brauzer ruxsatiga bog'liq emas. Telefon tik tursa video o'zi yonboshlaydi.
-// Ichki o'lcham 860 pikseldan kichik bo'lmaydi: YouTube shunda 720p va undan yuqori beradi
+// To'liq ekran: brauzer ruxsatiga bog'liq emas. Telefon tik tursa video o'zi yonboshlaydi
 let ochiq=false,ozi=false,haqiqiy=false,tarix=false;
 function joyla(){const vk=document.getElementById('vk');if(!vk)return;const r=vk.querySelector('.vr'),f=vk.querySelector('.vf');
-  if(!ochiq){r.style.cssText='';f.style.cssText='';yt.style.cssText='';return}
-  const w=vk.clientWidth,h=vk.clientHeight,yon=h>w*1.05&&w<900,L=yon?h:w,S=yon?w:h,vw=Math.floor(Math.min(L-56,S*16/9)),vh=Math.round(vw*9/16),k=Math.max(1,860/vw);
+  if(!ochiq){r.style.cssText='';f.style.cssText='';return}
+  const w=vk.clientWidth,h=vk.clientHeight,yon=h>w*1.05&&w<900,L=yon?h:w,S=yon?w:h,vw=Math.floor(Math.min(L-56,S*16/9)),vh=Math.round(vw*9/16);
   r.style.cssText='width:'+L+'px;height:'+S+'px;transform:translate(-50%,-50%)'+(yon?' rotate(90deg)':'');
-  f.style.cssText='width:'+vw+'px;height:'+vh+'px';
-  yt.style.cssText='width:'+Math.round(vw*k)+'px;height:'+Math.round(vh*k)+'px;transform:scale('+1/k+')'}
-function och(avto){if(ochiq)return;if(!yt)play(0);const vk=document.getElementById('vk');ochiq=true;ozi=avto===true;vk.classList.add('on');H.classList.add('qulf');ev('VSLKeng');
+  f.style.cssText='width:'+vw+'px;height:'+vh+'px'}
+function och(avto){if(ochiq)return;if(!bosildi)play(0);else if(avto!==true)v.play().catch(()=>{});const vk=document.getElementById('vk');ochiq=true;ozi=avto===true;vk.classList.add('on');H.classList.add('qulf');ev('VSLKeng');
   if(!ozi){try{history.scrollRestoration='manual';history.pushState({keng:1},'');tarix=true}catch(_){}
     const q=vk.requestFullscreen||vk.webkitRequestFullscreen;if(q)try{const p=q.call(vk);if(p&&p.then)p.then(()=>{haqiqiy=true;joyla();try{screen.orientation.lock('landscape').then(joyla,()=>{})}catch(_){}},()=>{})}catch(_){}}
-  joyla();if(tayyor)buyruq('playVideo')}
+  joyla()}
 function yop(){if(!ochiq)return;ochiq=false;document.getElementById('vk').classList.remove('on');H.classList.remove('qulf');joyla();
   try{screen.orientation.unlock()}catch(_){}
   if(document.fullscreenElement||document.webkitFullscreenElement)try{const p=(document.exitFullscreen||document.webkitExitFullscreen).call(document);if(p&&p.catch)p.catch(()=>{})}catch(_){}
@@ -571,11 +581,11 @@ addEventListener('keydown',e=>{if(e.key==='Escape')yop()});
 ['fullscreenchange','webkitfullscreenchange'].forEach(n=>document.addEventListener(n,()=>{if(haqiqiy&&!document.fullscreenElement&&!document.webkitFullscreenElement)yop();else joyla()}));
 addEventListener('resize',()=>{joyla();setTimeout(joyla,350)});
 // video ketayotganda telefon yonboshlatilsa, o'zi to'liq ekran bo'ladi
-const yb=matchMedia('(orientation:landscape) and (max-height:500px) and (pointer:coarse)');const yq=()=>{if(yb.matches){if(yt&&!ochiq&&(holat===1||holat===3))och(true)}else if(ozi)yop()};
+const yb=matchMedia('(orientation:landscape) and (max-height:500px) and (pointer:coarse)');const yq=()=>{if(yb.matches){if(v&&!ochiq&&!v.paused&&!v.webkitDisplayingFullscreen)och(true)}else if(ozi)yop()};
 yb.addEventListener?yb.addEventListener('change',yq):yb.addListener(yq);
-// YouTube'ga ulanishni oldindan ochib qo'yamiz
-const ul=()=>['https://www.youtube-nocookie.com','https://www.google.com','https://i.ytimg.com'].forEach(u=>{const l=document.createElement('link');l.rel='preconnect';l.href=u;document.head.append(l)});
-if(document.readyState==='complete')ul();else addEventListener('load',ul)})();
+// pleyer oldindan yuklanadi: bosganda kutib qolmaydi
+const ol=()=>setTimeout(tayyorla,300);
+if(document.readyState==='complete')ol();else addEventListener('load',ol)})();
 
 // sticky
 (function(){const s=document.getElementById('sticky'),h=document.querySelector('.hero'),q=document.getElementById('test');let hv=true,qv=false;const u=()=>s.classList.toggle('show',!hv&&!qv);
@@ -603,7 +613,7 @@ function toifa(a){const b=a.byudjet||'',m=a.muddat||'';const katta=/^\$1 000|^\$
   back.addEventListener('click',()=>{if(i===0)ich('');else{if(i===1)ich('');show(i-1)}});
   document.getElementById('tgAlt').addEventListener('click',()=>ev('Contact'));
   document.querySelectorAll('a[href^="tel:"]').forEach(a=>a.addEventListener('click',()=>ev('Contact')));
-  document.getElementById('okVid').addEventListener('click',()=>{document.getElementById('vsl').scrollIntoView({behavior:'smooth',block:'center'});const p=document.querySelector('.vsl-p');if(p)p.click()});
+  document.getElementById('okVid').addEventListener('click',()=>{document.getElementById('vsl').scrollIntoView({behavior:'smooth',block:'center'});window.vslKor&&vslKor()});
   // qaytib kelganlar
   const L=SS.g('bugun_lead'),Q=SS.g('sx_q2'),R=document.getElementById('resume'),day=864e5;
   if(L&&L.t&&Date.now()-L.t<7*day){document.getElementById('resT').textContent="Arizangiz qabul qilingan, o'zimiz qo'ng'iroq qilamiz";document.getElementById('resB').textContent='Telegramdan yozish';document.getElementById('resB').onclick=()=>open('https://t.me/elbeshmurodov','_blank','noopener');R.hidden=false}
