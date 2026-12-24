@@ -162,10 +162,10 @@ const read = (p: string) => (existsSync(p) ? readFileSync(p, "utf8").split("\n")
   if (queue.length) console.log("qayta ishga tushdi, yuborilmagan ariza:", queue.length);
 }
 
-async function forward(l: Lead): Promise<"ok" | "keyin" | "rad"> {
+async function forward(l: Lead, eski = false): Promise<"ok" | "keyin" | "rad"> {
   if (!LEAD_URL) return "keyin";
   try {
-    const r = await fetch(LEAD_URL, { method: "POST", body: new URLSearchParams(l.d), signal: AbortSignal.timeout(20000) });
+    const r = await fetch(LEAD_URL, { method: "POST", body: new URLSearchParams({ ...l.d, cid: l.id, vaqt: l.vaqt, ...(eski ? { eski: "1" } : {}) }), signal: AbortSignal.timeout(20000) });
     if (r.ok) return "ok";
     return r.status === 400 ? "rad" : "keyin";
   } catch { return "keyin"; }
@@ -180,6 +180,20 @@ async function push(item: { lead: Lead; n: number }) {
   setTimeout(() => push(item), wait);
 }
 for (const q of queue) push(q);
+
+// Bot lidlarni saqlaydigan bo'ldi: oldin yuborilganlari bir marta ro'yxatga kiritiladi
+const KOCHDI = join(DATA, "botga_kochirildi");
+if (LEAD_URL && !existsSync(KOCHDI)) (async () => {
+  await Bun.sleep(Number(Bun.env.KOCHIR_MS || 20000));
+  const yolda = new Set(queue.map((q) => q.lead.id));
+  for (const line of read(LOG)) {
+    let l: Lead; try { l = JSON.parse(line); } catch { continue; }
+    if (yolda.has(l.id) || /^\s*(test|sinov)/i.test(l.d.ism || "")) continue;
+    for (let i = 0; i < 8; i++) { const r = await forward(l, true); if (r !== "keyin") { console.log("oldingi ariza ko'chirildi", l.id, r); break; } await Bun.sleep(10000); }
+    await Bun.sleep(1500);
+  }
+  appendFileSync(KOCHDI, new Date().toISOString() + "\n");
+})();
 
 const hits = new Map<string, number[]>();
 function limited(ip: string) {
